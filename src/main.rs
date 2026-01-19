@@ -8,10 +8,12 @@ use build::build;
 use clap::{Args, Parser, Subcommand};
 use deploy::s3;
 use serve::serve;
+use generate::generate;
 
 mod build;
 mod deploy;
 mod serve;
+mod generate;
 
 /// CLI arguments.
 #[derive(Parser)]
@@ -37,6 +39,9 @@ enum Command {
 
     /// Serve contribcard website.
     Serve(ServeArgs),
+
+    /// Generate contributor card PNG image.
+    Generate(GenerateArgs),
 }
 
 /// Build command arguments.
@@ -120,6 +125,20 @@ struct ServeArgs {
     content_dir: Option<PathBuf>,
 }
 
+/// Generate command arguments.
+#[derive(Args)]
+struct GenerateArgs {
+    /// GitHub username to generate card for.
+    username: String,
+
+    /// GitHub organizations to scan for contributions.
+    organizations: Vec<String>,
+
+    /// Output file path (defaults to {username}-{orgs}.png).
+    #[arg(short, long)]
+    output: Option<PathBuf>,
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     let cli = Cli::parse();
@@ -136,6 +155,7 @@ async fn main() -> Result<()> {
             Provider::S3(args) => s3::deploy(args).await?,
         },
         Command::Serve(args) => serve(args).await?,
+        Command::Generate(args) => generate(args).await?,
     }
 
     Ok(())

@@ -4,6 +4,18 @@ use anyhow::{Result, bail};
 use which::which;
 
 fn main() -> Result<()> {
+    // Skip web build for CLI-only usage
+    // Only build web if web directory exists and SKIP_WEB_BUILD is not set
+    if std::env::var("SKIP_WEB_BUILD").is_ok() {
+        println!("cargo:warning=Skipping web build (SKIP_WEB_BUILD is set)");
+        return Ok(());
+    }
+    
+    if !std::path::Path::new("web").exists() {
+        println!("cargo:warning=Skipping web build (web directory not found)");
+        return Ok(());
+    }
+
     // Tell Cargo to rerun this build script if the source changes
     println!("cargo:rerun-if-changed=web/src");
     println!("cargo:rerun-if-changed=web/index.html");
